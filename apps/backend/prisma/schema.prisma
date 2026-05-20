@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  ADMIN
+}
+
+enum CycleStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+
+enum GoalStatus {
+  DRAFT
+  SUBMITTED
+  MANAGER_APPROVED
+  ADMIN_APPROVED
+  REJECTED
+  LOCKED
+}
+
+enum UomType {
+  MIN
+  MAX
+  TIMELINE
+  ZERO
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  ON_TRACK
+  COMPLETED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  SUBMIT
+  APPROVE
+  REJECT
+  LOCK
+  CHECK_IN
+  ESCALATE
+  NOTIFY
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  name         String
+  passwordHash String?
+  role         Role        @default(EMPLOYEE)
+  managerId    String?
+  manager      User?       @relation("ManagerTeam", fields: [managerId], references: [id])
+  reports      User[]      @relation("ManagerTeam")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  goals        Goal[]      @relation("GoalOwner")
+  checkIns     CheckIn[]
+  auditLogs    AuditLog[]  @relation("AuditActor")
+  escalations  Escalation[]
+  notifications Notification[]
+}
+
+model Cycle {
+  id                 String      @id @default(cuid())
+  name               String
+  year               Int
+  quarter            Int
+  status             CycleStatus @default(DRAFT)
+  goalSubmissionOpen DateTime
+  goalSubmissionDue  DateTime
+  checkInOpen        DateTime
+  checkInClose       DateTime
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  goals              Goal[]
+  checkIns           CheckIn[]
+  escalations        Escalation[]
+  notifications      Notification[]
+
+  @@unique([year, quarter])
+}
+
+enum NotificationChannel {
+  EMAIL
+  TEAMS
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model SharedGoalGroup {
+  id             String   @id @default(cuid())
+  title          String
+  primaryOwnerId String
+  createdAt      DateTime @default(now())
+  goals          Goal[]
+}
+
+model Goal {
+  id            String           @id @default(cuid())
+  ownerId       String
+  owner         User             @relation("GoalOwner", fields: [ownerId], references: [id])
+  cycleId       String
+  cycle         Cycle            @relation(fields: [cycleId], references: [id])
+  title         String
+  thrustArea    String           @default("Business Impact")
+  description   String?
+  weightage     Int
+  uomType       UomType
+  targetValue   Decimal          @db.Decimal(12, 2)
+  actualValue   Decimal?         @db.Decimal(12, 2)
+  progressStatus ProgressStatus  @default(NOT_STARTED)
+  status        GoalStatus       @default(DRAFT)
+  rejectionNote String?
+  lockedAt      DateTime?
+  sharedGroupId String?
+  sharedGroup   SharedGoalGroup? @relation(fields: [sharedGroupId], references: [id])
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  checkIns      CheckIn[]
+
+  @@index([ownerId, cycleId])
+  @@index([sharedGroupId])
+}
+
+model CheckIn {
+  id          String   @id @default(cuid())
+  goalId      String
+  goal        Goal     @relation(fields: [goalId], references: [id])
+  employeeId  String
+  employee    User     @relation(fields: [employeeId], references: [id])
+  cycleId     String
+  cycle       Cycle    @relation(fields: [cycleId], references: [id])
+  quarter     Int
+  actualValue Decimal  @db.Decimal(12, 2)
+  status      ProgressStatus @default(NOT_STARTED)
+  comment     String?
+  managerComment String?
+  managerCommentedAt DateTime?
+  submittedAt DateTime @default(now())
+
+  @@unique([goalId, quarter])
+  @@index([employeeId, cycleId])
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  actorId    String
+  actor      User        @relation("AuditActor", fields: [actorId], references: [id])
+  entityType String
+  entityId   String
+  action     AuditAction
+  before     Json?
+  after      Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
+
+model Escalation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  cycleId   String
+  cycle     Cycle    @relation(fields: [cycleId], references: [id])
+  reason    String
+  sentAt    DateTime @default(now())
+
+  @@unique([userId, cycleId, reason])
+  @@index([cycleId, sentAt])
+}
+
+model Notification {
+  id          String              @id @default(cuid())
+  userId      String?
+  user        User?               @relation(fields: [userId], references: [id])
+  cycleId     String?
+  cycle       Cycle?              @relation(fields: [cycleId], references: [id])
+  channel     NotificationChannel
+  status      NotificationStatus  @default(PENDING)
+  subject     String
+  body        String
+  destination String
+  error       String?
+  sentAt      DateTime?
+  createdAt   DateTime            @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
