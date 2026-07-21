@@ -68,7 +68,7 @@ authRouter.post("/login", asyncHandler(async (req, res) => {
 
   const accessToken = jwt.sign(payload, config.JWT_SECRET, { expiresIn: "8h" });
 
- res.cookie("accessToken", accessToken, {
+res.cookie("accessToken", accessToken, {
   httpOnly: true,
   sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
   secure: process.env.NODE_ENV === "production",
@@ -79,6 +79,10 @@ authRouter.post("/login", asyncHandler(async (req, res) => {
 }));
 
 authRouter.post("/logout", (_req, res) => {
-  res.clearCookie("accessToken");
+  res.clearCookie("accessToken", {
+    httpOnly: true,
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    secure: process.env.NODE_ENV === "production"
+  });
   res.status(204).send();
 });
