@@ -12,9 +12,14 @@ import { errorHandler } from "./middleware/errorHandler.js";
 
 export const app = express();
 
+const allowedOrigins = (config.FRONTEND_ORIGIN ?? "http://localhost:5173,https://atomquest-portal-frontend.vercel.app")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: config.FRONTEND_ORIGIN,
+    origin: allowedOrigins,
     credentials: true
   })
 );

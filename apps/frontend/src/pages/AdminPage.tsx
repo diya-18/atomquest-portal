@@ -1,4 +1,5 @@
 import { Activity, CalendarPlus, Users } from "lucide-react";
+import { useState } from "react";
 import { Button, Input, Panel, Select } from "../components/ui";
 import { useAuditLogs, useCycles } from "../hooks/usePortalData";
 import { api } from "../lib/api";
@@ -6,6 +7,8 @@ import { api } from "../lib/api";
 export function AdminPage() {
   const cycles = useCycles();
   const auditLogs = useAuditLogs();
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   return (
     <div className="space-y-5">
@@ -32,13 +35,28 @@ export function AdminPage() {
             onSubmit={async (event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
-              await api.post("/admin/users", {
-                name: form.get("name"),
-                email: form.get("email"),
-                password: form.get("password"),
-                role: form.get("role")
-              });
-              event.currentTarget.reset();
+              setFeedback(null);
+              setIsSubmitting(true);
+
+              try {
+                const { data } = await api.post<{ user: { email: string; name: string; role: string } }>("/admin/users", {
+                  name: form.get("name"),
+                  email: form.get("email"),
+                  password: form.get("password"),
+                  role: form.get("role")
+                });
+
+                setFeedback({
+                  type: "success",
+                  message: `Created ${data.user.email} as ${data.user.role.toLowerCase()}`
+                });
+                event.currentTarget.reset();
+              } catch (error) {
+                const message = error instanceof Error ? error.message : "Unable to create user";
+                setFeedback({ type: "error", message });
+              } finally {
+                setIsSubmitting(false);
+              }
             }}
           >
             <Input name="name" placeholder="Name" required />
@@ -49,7 +67,12 @@ export function AdminPage() {
               <option value="MANAGER">Manager</option>
               <option value="ADMIN">Admin</option>
             </Select>
-            <Button>Create user</Button>
+            {feedback && (
+              <p className={feedback.type === "success" ? "text-sm font-semibold text-emerald-600" : "text-sm font-semibold text-rose-600"}>
+                {feedback.message}
+              </p>
+            )}
+            <Button disabled={isSubmitting}>{isSubmitting ? "Creating..." : "Create user"}</Button>
           </form>
         </Panel>
       </div>
