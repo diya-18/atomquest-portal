@@ -11,7 +11,7 @@ Backend health check:
 https://atomquest-portal-g9rz.onrender.com/health
 
 Backend API base:
-https://atomquest-portal-g9rz.onrender.com/api
+https://atomquest-portal-g9rz.onrender.com/api/cycles
 
 Demo credentials:
 
