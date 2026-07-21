@@ -2,6 +2,29 @@
 
 Small, practical goal-setting and tracking portal built for the AtomQuest Hackathon. It covers the employee -> manager -> admin flow with real backend validation, seeded demo users, audit logs, reports, and a clickable React UI.
 
+## Live Demo
+
+Frontend:
+https://atomquest-portal-frontend.vercel.app/employee
+
+Backend health check:
+https://atomquest-portal-g9rz.onrender.com/health
+
+Backend API base:
+https://atomquest-portal-g9rz.onrender.com/api
+
+Demo credentials:
+
+```text
+Employee: employee@atomquest.local / Password123!
+Manager:  manager@atomquest.local / Password123!
+Admin:    admin@atomquest.local / Password123!
+```
+The app is deployed with a split setup:
+Frontend on Vercel,
+Backend on Render,
+PostgreSQL database on Render.
+
 ## What This Does
 
 - Employees can create goal sheets, assign thrust areas, UoM, targets, and weightage.
