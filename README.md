@@ -5,7 +5,7 @@ Small, practical goal-setting and tracking portal built for the AtomQuest Hackat
 ## Live Demo
 
 Frontend:
-https://atomquest-portal-frontend.vercel.app/employee
+https://atomquest-portal-frontend.vercel.app
 
 Backend health check:
 https://atomquest-portal-g9rz.onrender.com/health
